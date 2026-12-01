@@ -29,6 +29,9 @@ export function SizeSheet({ info, photo, thumb, dims, rec, types, shelfWidthIn, 
   const [note, setNote] = useState(rec?.note || '')
   const [measuring, setMeasuring] = useState(false)
   const [focus, setFocus] = useState('w')
+  // What the form held when it opened: the top button saves once anything is changed, so nothing typed is lost.
+  const [opened] = useState(() => JSON.stringify([form, type, note]))
+  const changed = JSON.stringify([form, type, note]) !== opened
   const inches = (k) => parseInches(form[k].value)
 
   const setValue = (k, value) =>
@@ -75,7 +78,8 @@ export function SizeSheet({ info, photo, thumb, dims, rec, types, shelfWidthIn, 
   }
 
   return (
-    <Sheet title="Size & notes" onClose={onClose} tall>
+    <Sheet title="Size & notes" onClose={onClose} tall
+      doneLabel={changed ? (saving ? 'Saving…' : 'Save') : 'Done'} onDone={changed ? () => { if (valid && !saving) save() } : undefined}>
       <div className="size-head">
         {photoUrl ? <img src={photoUrl} alt="" className="size-thumb" /> : <div className="size-thumb empty">no photo</div>}
         <div>

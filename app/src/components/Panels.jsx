@@ -162,7 +162,7 @@ export function ConfirmSheet({ title, text, yes, onYes, onClose }) {
  * button to close it (also Escape, or a tap outside), and the content.
  * The keyboard focus moves into the panel when it opens and goes back to where it was when it closes.
  */
-export function Sheet({ title, onClose, children, tall, doneLabel = 'Done' }) {
+export function Sheet({ title, onClose, children, tall, doneLabel = 'Done', onDone }) {
   const ref = useRef(null)
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose()
@@ -179,7 +179,7 @@ export function Sheet({ title, onClose, children, tall, doneLabel = 'Done' }) {
       <div className={`sheet${tall ? ' tall' : ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-head">
           <h2>{title}</h2>
-          <button className="btn" onClick={onClose} data-testid="sheet-done">{doneLabel}</button>
+          <button className="btn" onClick={onDone || onClose} data-testid="sheet-done">{doneLabel}</button>
         </div>
         <div className="sheet-body">{children}</div>
       </div>
