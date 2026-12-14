@@ -76,3 +76,15 @@ describe('AFI planogram sizes', () => {
     expect(sourceMark('afiEstimate')).toBe('≈')
   })
 })
+
+describe("maker's sizes", () => {
+  const guess = { w: 2, h: 6, d: 2 }
+  it('beat a guess and the AFI drawing, but not your own tape measure', () => {
+    const maker = { w: 3.69, h: 7.06, d: 2.22 }
+    const afi = { w: 3.5, h: 7 }
+    const rec = { h: { v: 7.25, src: 'measured' } }
+    const r = resolveDims(guess, rec, afi, maker)
+    expect(r).toEqual({ w: 3.69, h: 7.25, d: 2.22, source: { w: 'maker', h: 'measured', d: 'maker' } })
+    expect(sourceMark('maker')).toBe('')
+  })
+})

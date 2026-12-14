@@ -120,3 +120,14 @@ describe('sizes written as text', () => {
     expect(healthyPlan(r.plans.p1)).toBe(true)
   })
 })
+
+describe("maker's sizes in the store data", () => {
+  it('keeps full sizes with a short source name and drops anything else', () => {
+    const c = cleanCatalog({ items: [], resets: [], makerSizes: {
+      '013000006408': { w: 3.69, h: 7.06, d: 2.22, from: 'Kraft Heinz product data', price: 2 },
+      '013000006409': { w: 3, h: 7 },
+      bad: { w: 1, h: 1, d: 1 },
+    } })
+    expect(c.makerSizes).toEqual({ '013000006408': { w: 3.69, h: 7.06, d: 2.22, from: 'Kraft Heinz product data' } })
+  })
+})

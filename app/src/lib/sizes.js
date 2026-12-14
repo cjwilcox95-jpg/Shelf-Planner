@@ -7,6 +7,7 @@ export const SIZES_PACK_KIND = 'shelf-planner-sizes'
 export const SOURCE_LABEL = {
   measured: 'measured',
   afi: 'from AFI planogram',
+  maker: "from the maker's spec sheet",
   afiEstimate: 'estimated from AFI shelf count',
   photo: 'from photo',
   guess: 'guess',
@@ -21,18 +22,20 @@ const DIMS = ['w', 'h', 'd']
 
 /**
  * Combine a guess with whatever real sizes are known, one dimension at a time.
- * Anything you entered yourself wins (tape measure, then a photo measurement); then AFI's to-scale drawing;
- * then the depth worked out from AFI's shelf count; then a guess.
+ * Anything you entered yourself wins (tape measure, then a photo measurement); then the maker's published
+ * package size; then AFI's to-scale drawing; then the depth worked out from AFI's shelf count; then a guess.
  * afi: { w, h, d } from the store data (catalog.afiSizes), or null.
+ * maker: { w, h, d } from the maker's product data (catalog.makerSizes), or null.
  */
-export function resolveDims(guess, rec, afi = null) {
+export function resolveDims(guess, rec, afi = null, maker = null) {
   const out = { w: guess.w, h: guess.h, d: guess.d, source: { w: 'guess', h: 'guess', d: 'guess' } }
-  const rank = { guess: 0, afiEstimate: 1, afi: 2, photo: 3, measured: 4 }
+  const rank = { guess: 0, afiEstimate: 1, afi: 2, maker: 3, photo: 4, measured: 5 }
   const offer = (k, v, src) => {
     if (v > 0 && rank[src] > rank[out.source[k]]) { out[k] = v; out.source[k] = src }
   }
   for (const k of DIMS) {
     if (afi?.[k] > 0) offer(k, afi[k], k === 'd' ? 'afiEstimate' : 'afi')
+    if (maker?.[k] > 0) offer(k, maker[k], 'maker')
     const x = rec?.[k]
     if (x && (x.src === 'measured' || x.src === 'photo')) offer(k, x.v, x.src)
   }

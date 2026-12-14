@@ -42,6 +42,13 @@ export function cleanCatalog(doc) {
     if (!/^\d{12}$/.test(upc) || !ok(r?.w) || !ok(r?.h)) continue
     afiSizes[upc] = { w: r.w, h: r.h, ...(ok(r.d) ? { d: r.d } : {}), reset: String(r.reset || ''), date: String(r.date || '') }
   }
+  // Package sizes the maker publishes for its own products (width across the front, height, depth).
+  const makerSizes = {}
+  for (const [upc, r] of Object.entries(doc.makerSizes || {})) {
+    const ok = (x) => typeof x === 'number' && x > 0 && x < 100
+    if (!/^\d{12}$/.test(upc) || !ok(r?.w) || !ok(r?.h) || !ok(r?.d)) continue
+    makerSizes[upc] = { w: r.w, h: r.h, d: r.d, from: String(r.from || '').slice(0, 60) }
+  }
   return {
     kind: 'shelf-planner-catalog',
     version: String(doc.version ?? ''),
@@ -52,6 +59,7 @@ export function cleanCatalog(doc) {
     items,
     resets,
     afiSizes,
+    makerSizes,
   }
 }
 

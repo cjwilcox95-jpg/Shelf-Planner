@@ -45,6 +45,23 @@ function starterPlan(catalog) {
 const mostRecent = (plans) =>
   Object.values(plans).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))[0]
 
+/**
+ * The demo and preview product lists ship with the app. When the app has been updated with a newer copy
+ * (a different "built" date), use it, so fixes such as real package sizes show without loading it again.
+ * A store's own product list is never touched. Returns the newer list, or null.
+ */
+async function newerBundledList(cat) {
+  if (cat?.version !== 'demo' && cat?.version !== 'preview') return null
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL}demo-catalog.json`)
+    if (!res.ok) return null
+    const fresh = cleanCatalog(await res.json())
+    return fresh.version === cat.version && fresh.built !== cat.built && fresh.items.length ? fresh : null
+  } catch {
+    return null
+  }
+}
+
 export default function App() {
   const [phase, setPhase] = useState('loading') // loading | needData | ready
   const [catalog, setCatalog] = useState(null)
@@ -156,8 +173,10 @@ export default function App() {
         aislesRef.current = savedAisles
         setAisles(savedAisles)
         if (identifyFile(cat).type === 'catalog') {
-          setCatalog(cat)
-          startWith(cat, saved, currentId, oldShelf)
+          const fresh = await newerBundledList(cat)
+          if (fresh) await save('catalog', fresh).catch(() => {})
+          setCatalog(fresh || cat)
+          startWith(fresh || cat, saved, currentId, oldShelf)
         } else setPhase('needData')
       } catch (e) {
         console.error(e)
