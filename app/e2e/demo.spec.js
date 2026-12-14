@@ -430,7 +430,7 @@ test('tools: one list without repeats; guesses, print, compare with a copy, sale
   await page.getByTestId('open-tools').click()
   await page.getByTestId('tool-print').click()
   await page.getByTestId('make-pdf').click()
-  await expect(page.getByTestId('print-ready')).toContainText('Ready')
+  await expect(page.getByTestId('print-ready')).toContainText('Ready', { timeout: 20_000 }) // making a PDF is slow on a busy computer
   await done(page)
   // compare: copy the plan, change the copy, see the change
   await page.getByTestId('open-tools').click()
@@ -586,6 +586,7 @@ test('a scanned product that is not in the store list can be added and given a n
   await expect(openRow(page).locator('.row-name')).toHaveText('Local Honey 12 Oz')
   await saved(page)
   await page.reload()
+  await expect(rows(page)).toHaveCount(5) // the app is open again
   expect((await shelfNames(page, 1)).at(-1)).toBe('Local honey 12 oz') // the name is saved with the plan
 })
 

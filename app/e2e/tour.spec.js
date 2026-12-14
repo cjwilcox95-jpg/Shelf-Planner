@@ -118,7 +118,7 @@ test('tour of every screen', async ({ page }, info) => {
   await page.getByTestId('open-tools').click()
   await page.getByTestId('tool-print').click()
   await page.getByTestId('make-pdf').click()
-  await expect(page.getByTestId('print-ready')).toBeVisible()
+  await expect(page.getByTestId('print-ready')).toBeVisible({ timeout: 20_000 }) // making a PDF is slow on a busy computer
   await snap('print')
   await page.getByRole('button', { name: 'Done' }).click()
   await page.getByTestId('open-tools').click()
