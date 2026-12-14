@@ -8,6 +8,7 @@ import { sectionOf } from '../lib/aisle.js'
 import { sourceMark } from '../lib/sizes.js'
 import { Sheet } from './Panels.jsx'
 import { niceName, niceSize } from '../lib/text.js'
+import Art from './Art.jsx'
 
 /** The shelves of the section a shelf belongs to, bottom first (a whole plan, or one section of an aisle). */
 export function sectionShelves(plan, shelfId) {
@@ -88,6 +89,7 @@ export function ShelfRows({ plan, shelf, fit, products, thumbs = {}, selectedUid
               <button className="frow-main" onClick={() => onSelect(open ? null : item.uid)} aria-expanded={open} data-testid="frow-main">
                 <span className="row-pos" style={{ '--brand': info.color }}>{p.gap ? '·' : posOf.get(item.uid)}</span>
                 {thumb && <img className="frow-thumb" src={thumb} alt="" />}
+                {!thumb && !p.gap && <Art item={item} info={info} d={products.dims(item)} className="row-art" fit="xMidYMax meet" />}
                 <span className="row-main">
                   <span className="row-name">{p.gap ? info.description : niceName(info.description)}</span>
                   <span className="row-sub">{sub}</span>

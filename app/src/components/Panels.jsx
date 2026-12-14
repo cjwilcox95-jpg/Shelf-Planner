@@ -9,6 +9,9 @@ import { LETTERS } from '../lib/aisle.js'
 import { sourceMark, SOURCE_LABEL } from '../lib/sizes.js'
 import { useFullPhoto, useThumbs } from '../lib/usePhotos.js'
 import { spaceUsed } from '../lib/storage.js'
+import { brandOf, contentsColor } from '../lib/art.js'
+import Art from './Art.jsx'
+import Barcode from './Barcode.jsx'
 
 
 const shortDate = (iso) => {
@@ -92,16 +95,27 @@ export function DetailsSheet({ plan, where, index, item, info, placed, dims, pho
   return (
     <Sheet title="Product details" onClose={onClose}>
       <section className="detail" data-testid="selected-panel" aria-label="Selected product">
-        <div className="detail-head">
-          <label className={`photo-slot${photo ? ' has-photo' : ''}`} aria-label={photo ? 'Change photo' : 'Add photo'}>
-            {photoUrl ? <img src={photoUrl} alt="" data-full={full ? '1' : undefined} /> : <span>{busy ? '…' : photo ? '…' : '＋\nPhoto'}</span>}
+        <div className="detail-hero" style={{ '--brand': info.color }}>
+          <label className={`photo-slot hero-art${photo ? ' has-photo' : ''}`} aria-label={photo ? 'Change photo' : 'Add photo'}>
+            {photoUrl ? <img src={photoUrl} alt="" data-full={full ? '1' : undefined} />
+              : <Art item={item} info={info} d={dims} className="art" fit="xMidYMax meet" />}
+            {!photoUrl && <span className="add-photo">{busy ? '…' : '＋ Photo'}</span>}
             <input type="file" accept="image/*" onChange={pick} data-testid="photo-input" />
           </label>
           <div className="detail-text">
+            <div className="hero-brand">{brandOf(info.description)}</div>
             <div className="detail-name">{niceName(info.description)}</div>
-            <div className="muted small">{[niceSize(info.size), info.pack && `pack ${info.pack}`].filter(Boolean).join(' · ')}</div>
-            <div className="muted small"><span className="nowrap">UPC {prettyUpc(info.upc)}</span> · {place}</div>
+            <div className="hero-size">{[niceSize(info.size), info.pack && `pack ${info.pack}`].filter(Boolean).join(' · ')}</div>
+            <div className="hero-chips">
+              <span>{shelfLabel(plan, where).replace(/ \((top|bottom)\)$/, '')}</span>
+              <span>Pos <b>#{positions(shelfItems).get(item.uid) ?? index + 1}</b></span>
+              <span><b>{item.facings}</b> facing{item.facings === 1 ? '' : 's'}</span>
+            </div>
           </div>
+        </div>
+        <div className="hero-code">
+          <Barcode upc={info.upc} />
+          <div className="muted small"><span className="nowrap upc-text">UPC {prettyUpc(info.upc)}</span> · {place}</div>
         </div>
         {warns.length > 0 && <p className="detail-warn" role="status">{warns.join(' · ')}</p>}
         {!info.inCatalog && (
@@ -306,12 +320,46 @@ function PlanTab({ id, label, icon: I, tab, setTab }) {
  * One plan or aisle in the list: tap it to open it; the ⋯ button shows what else you can do with it
  * (the buttons passed as children).
  */
-function EntryRow({ title, sub, current, menuOpen, onOpen, onMore, renameForm, openTestId, children }) {
+/** A small drawing of a set: its shelves, and its products as coloured blocks (a sketch, not to scale). */
+function SetThumb({ plan }) {
+  if (!plan?.shelves?.length) return null
+  const W = 64
+  const H = 52
+  const rowH = (H - 4) / plan.shelves.length
+  const widest = Math.max(...plan.shelves.map((s) => s.widthIn)) || 48
+  return (
+    <span className="set-thumb" aria-hidden="true">
+      <svg viewBox={`0 0 ${W} ${H}`}>
+        {[...plan.shelves].reverse().map((shelf, r) => {
+          const y = 2 + r * rowH
+          const sw = ((W - 6) * shelf.widthIn) / widest
+          let x = 3
+          return (
+            <g key={shelf.id}>
+              {shelf.items.map((it) => {
+                const w = Math.min(sw - (x - 3), (sw * (it.kind === 'gap' ? Number(it.widthIn) || 3 : 3.2 * (it.facings || 1))) / shelf.widthIn)
+                const rect = w > 0.3 && it.kind !== 'gap'
+                  ? <rect key={it.uid} x={x} y={y + rowH * 0.2} width={Math.max(0.4, w - 0.5)} height={rowH * 0.66} rx="0.6" fill={contentsColor(it.description || it.upc)} />
+                  : null
+                x += Math.max(0, w)
+                return rect
+              })}
+              <rect x="3" y={y + rowH * 0.86} width={sw} height={Math.max(1.2, rowH * 0.1)} fill="#c3c8ce" />
+            </g>
+          )
+        })}
+      </svg>
+    </span>
+  )
+}
+
+function EntryRow({ title, sub, current, menuOpen, onOpen, onMore, renameForm, openTestId, children, plan }) {
   return (
     <li className={current ? 'current' : ''}>
       {renameForm || (
         <div className="plan-top">
           <button className="plan-open" onClick={onOpen} data-testid={openTestId} aria-label={current ? `${title}: open now` : `Open ${title}`}>
+            <SetThumb plan={plan} />
             <span className="row-main">
               <span className="row-name">{title}</span>
               <span className="row-sub">{current && <span className="badge">Open now</span>}{sub}</span>
@@ -393,7 +441,7 @@ export function PlansSheet({
             <h3 className="sheet-section">Aisles ({aisleList.length})</h3>
             <ul className="plan-list" data-testid="aisle-list">
               {aisleList.map((a) => (
-                <EntryRow key={a.id} title={a.name} current={a.id === currentAisleId} menuOpen={menu === a.id}
+                <EntryRow key={a.id} plan={plans[a.planIds.find((id) => plans[id])]} title={a.name} current={a.id === currentAisleId} menuOpen={menu === a.id}
                   sub={a.planIds.filter((id) => plans[id]).map((id, i) => `${LETTERS[i]} = ${plans[id].name}`).join(' · ') || 'no sections left'}
                   onOpen={() => (a.id === currentAisleId ? onClose() : onOpenAisle(a.id))} onMore={() => toggleMenu(a.id)} openTestId="open-aisle"
                   renameForm={renaming === a.id ? renameForm('Aisle name', (n) => onRenameAisle(a.id, n || a.name)) : null}>
@@ -407,7 +455,7 @@ export function PlansSheet({
         )}
         <ul className="plan-list" data-testid="plan-list">
           {list.map((p) => (
-            <EntryRow key={p.id} title={p.name} current={p.id === currentId} menuOpen={menu === p.id}
+            <EntryRow key={p.id} plan={p} title={p.name} current={p.id === currentId} menuOpen={menu === p.id}
               sub={`${p.shelves.length} shelves · ${Number((Math.max(...p.shelves.map((x) => x.widthIn)) / 12).toFixed(1))} ft${p.id === currentId ? '' : ` · changed ${whenChanged(p.updatedAt)}`}`}
               onOpen={() => (p.id === currentId ? onClose() : onOpen(p.id))} onMore={() => toggleMenu(p.id)} openTestId="open-plan"
               renameForm={renaming === p.id ? renameForm('Plan name', (n) => onRename(p.id, n || p.name)) : null}>

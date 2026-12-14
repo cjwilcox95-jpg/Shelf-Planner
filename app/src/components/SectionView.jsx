@@ -4,6 +4,7 @@ import { positions, shelfLabel } from '../lib/plan.js'
 import { aisleRows, sectionOf } from '../lib/aisle.js'
 import { tilePhotoStyle } from '../lib/photos.js'
 import { niceName } from '../lib/text.js'
+import Art from './Art.jsx'
 
 const PAD = 14 // px left and right of the shelves
 const BOARD = 12 // px thickness of each drawn shelf board
@@ -241,8 +242,11 @@ export default function SectionView({
                     const nameUp = w >= 18 && h >= 84
                     const photoUrl = thumbs[item.upc]
                     const photo = photoUrl ? photoIndex[item.upc] : null
+                    // big enough to read a drawn label: draw the package; smaller: plain coloured blocks
+                    const drawn = !photo && p.unitWidthIn * scale >= 9 && p.unitHeightIn * scale >= 14
                     const classes = ['tile']
                     if (photo) classes.push('has-photo')
+                    if (drawn) classes.push('has-art')
                     if (guess) classes.push('guess')
                     if (p.uid === selectedUid) classes.push('selected')
                     if (p.pastEdge) classes.push('past-edge')
@@ -272,6 +276,15 @@ export default function SectionView({
                             url: photoUrl, photoW: photo.w, photoH: photo.h, unitW: p.unitWidthIn * scale,
                             unitH: Math.max(1, (h - PHOTO_BORDER_Y) / p.high), facings: item.facings, high: p.high,
                           })} />
+                        ) : drawn ? (
+                          // drawn package art on every unit, until a photo is added for this UPC
+                          <div className="units art-units">
+                            {Array.from({ length: item.facings }, (_, k) => (
+                              <span key={k} style={{ width: p.unitWidthIn * scale }}>
+                                {Array.from({ length: p.high }, (_, j) => <Art key={j} item={item} info={info} d={d} />)}
+                              </span>
+                            ))}
+                          </div>
                         ) : (
                           <div className="units">
                             {Array.from({ length: item.facings }, (_, k) => (
@@ -285,10 +298,10 @@ export default function SectionView({
                         {p.high > 1 && showBadge && <span className="high-mark">×{p.high}</span>}
                         {guess && showMark && <span className="guess-mark" aria-label="guessed size">~</span>}
                         {estimated && showMark && <span className="guess-mark" aria-label="size partly estimated">≈</span>}
-                        {!photo && nameAcross && (
+                        {!photo && !drawn && nameAcross && (
                           <span className="tile-name" style={{ WebkitLineClamp: lines }}>{niceName(info.description)}</span>
                         )}
-                        {!photo && !nameAcross && nameUp && (
+                        {!photo && !drawn && !nameAcross && nameUp && (
                           <span className={`tile-name-up${showBadge ? '' : ' no-badge'}`}><span>{niceName(info.description)}</span></span>
                         )}
                         {p.tooDeep && <span className="warn-mark" title="Deeper than the shelf">!</span>}

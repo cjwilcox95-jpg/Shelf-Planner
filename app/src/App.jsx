@@ -3,6 +3,7 @@ import { ChevronRight, FolderOpen, LayoutGrid, Pencil, Plus, ScanBarcode, Smartp
 import SectionView from './components/SectionView.jsx'
 import { AddSheet, ConfirmSheet, DetailsSheet, PlansSheet, SectionSummary, Sheet, ShelfSheet } from './components/Panels.jsx'
 import { ShelfRows, StatusPill, Switcher, TraySheet, neighbourShelf } from './components/Focus.jsx'
+import AfiSheet from './components/AfiSheet.jsx'
 import { niceName } from './lib/text.js'
 import { checkPlan, fmtIn } from './lib/fit.js'
 import { buildIndex } from './lib/search.js'
@@ -55,6 +56,7 @@ export default function App() {
   const [placing, setPlacing] = useState(false)
   const [sheet, setSheet] = useState(null)
   const [zoomed, setZoomed] = useState(false) // false = the whole set; true = one shelf with its list
+  const [wholeView, setWholeView] = useState('shelf') // the whole set as the drawn shelves, or as AFI's sheet
   const [wholeScale, setWholeScale] = useState(null) // px per inch that fits the whole set on the screen
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [ask, setAsk] = useState(null) // { title, text, yes, onYes }: an in-app 'are you sure?'
@@ -366,6 +368,7 @@ export default function App() {
     layoutKey.current = key
     if (!zoomed) {
       win.style.height = ''
+      if (wholeView === 'sheet') return // the drawing is put away while the AFI sheet shows
       const room = win.clientHeight - 8
       const fixedPx = inner.offsetHeight - rowsTallestIn * scale // headings, boards and ruler don't grow
       const want = Math.max(MIN_SCALE, Math.min(fitScale, (room - fixedPx) / rowsTallestIn))
@@ -393,7 +396,7 @@ export default function App() {
     // Runs again when anything changes the size of the drawing or of the room around it: the view, the scale,
     // the width of the screen, the shelves' heights, and the bars that share the screen with the drawing.
   }, [phase, zoomed, plan.id, plan.name, activeShelf.id, plan.shelves.length, plan.tray.length, scale, fitScale, // eslint-disable-line react-hooks/exhaustive-deps
-    wholeScale, boxWidth, rowsTallestIn, backupDue, saveError, updateReady])
+    wholeScale, boxWidth, rowsTallestIn, backupDue, saveError, updateReady, wholeView])
 
   // ---------- moving around the set ----------
   /** Work on one shelf (zoomed in). */
@@ -734,7 +737,17 @@ export default function App() {
       )}
 
       <main className="stage" ref={boxRef}>
+        {!zoomed && (
+          <div className="view-switch" role="tablist" aria-label="Show the set as">
+            <button role="tab" aria-selected={wholeView === 'shelf'} className={wholeView === 'shelf' ? 'on' : ''} onClick={() => setWholeView('shelf')} data-testid="view-shelf">Shelves</button>
+            <button role="tab" aria-selected={wholeView === 'sheet'} className={wholeView === 'sheet' ? 'on' : ''} onClick={() => setWholeView('sheet')} data-testid="view-sheet">AFI sheet</button>
+          </div>
+        )}
+        {!zoomed && wholeView === 'sheet' && (
+          <AfiSheet plan={plan} fits={check.byShelf} products={products} onOpen={(uid) => { setWholeView('shelf'); focusItem(uid) }} />
+        )}
         <div className={`d-window${placing && sel ? ' placing' : ''}`} ref={winRef} data-testid="d-window"
+          hidden={!zoomed && wholeView === 'sheet'}
           onTouchStart={(e) => { winRef.current.swipeY = e.touches.length === 1 ? e.touches[0].clientY : null; winRef.current.dragged = false }}
           onTouchEnd={(e) => {
             const y0 = winRef.current.swipeY
@@ -769,7 +782,7 @@ export default function App() {
           />
         </div>
 
-        {!zoomed && <p className="whole-hint" data-testid="whole-hint">Tap a shelf to work on it</p>}
+        {!zoomed && wholeView === 'shelf' && <p className="whole-hint" data-testid="whole-hint">Tap a shelf to work on it</p>}
 
         {zoomed && (
           <>

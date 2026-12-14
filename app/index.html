@@ -3,7 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#0b0a0e" />
+    <!-- sign-style headings and UPC lettering; offline the app falls back to its own Barlow -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap" />
     <meta name="description" content="Plan grocery shelf sets in real inches, and see what fits before you move anything." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -13,9 +17,9 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <title>Shelf Planner</title>
   </head>
-  <body>
+  <body style="background:#0b0a0e">
     <!-- Shown until the app's code has loaded (a moment, or longer on a weak signal). -->
-    <div id="root"><p style="margin:0;padding:48px 16px;text-align:center;font:500 18px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#5f6b65">Opening Shelf Planner…</p></div>
+    <div id="root"><p style="margin:0;padding:48px 16px;text-align:center;font:500 18px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#a49d95;background:#0b0a0e;min-height:100vh;box-sizing:border-box">Opening Shelf Planner…</p></div>
     <noscript><p style="padding:24px 16px;text-align:center;font:18px sans-serif">Shelf Planner needs JavaScript. Turn it on in your browser's settings, then reload this page.</p></noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
