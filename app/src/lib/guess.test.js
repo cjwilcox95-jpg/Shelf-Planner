@@ -2,10 +2,25 @@ import { describe, it, expect } from 'vitest'
 import { guessDims, packageTypeFor, sizeInOz, parseSize } from './guess.js'
 
 describe('guessDims', () => {
-  it('matches the 20 oz squeeze bottle reference (about 2.75 in wide)', () => {
+  it('uses the real 20 oz squeeze bottle (Heinz: 3.69 wide, 7.06 tall, 2.22 deep)', () => {
     const g = guessDims({ text: 'FRENCHS MUSTARD SQUEEZE', sizeValue: 20, uom: 'OZ' })
     expect(g.type).toBe('squeeze')
-    expect(g.w).toBe(2.75)
+    expect(g).toMatchObject({ w: 3.75, h: 7, d: 2.25 })
+    expect(g.basis).toMatch(/real 20 oz/)
+  })
+  it('reads a size between two real packages from both', () => {
+    const g = guessDims({ text: 'HNZ KETCHUP SQZ', sizeValue: 32, uom: 'OZ' })
+    expect(g.h).toBeGreaterThan(7.06)
+    expect(g.h).toBeLessThan(9.45)
+    expect(g.basis).toMatch(/between real 20 and 38 oz/)
+  })
+  it('grows a bigger bottle mostly taller, not wider', () => {
+    const g = guessDims({ text: 'HNZ KETCHUP SQZ', sizeValue: 64, uom: 'OZ' })
+    expect(g.h / 9.45).toBeGreaterThan(g.w / 4.14)
+  })
+  it('uses standard can sizes: 15 oz is 3 wide, 4 7/16 tall; No. 10 about 6 3/16 by 7', () => {
+    expect(guessDims({ text: 'FDC CORN CAN', sizeValue: 15, uom: 'OZ' })).toMatchObject({ type: 'can', w: 3, h: 4.5 })
+    expect(guessDims({ text: 'FDC CORN CAN', sizeValue: 106, uom: 'OZ' })).toMatchObject({ w: 6.25, h: 7 })
   })
   it('makes bigger sizes bigger, but not proportionally', () => {
     const small = guessDims({ text: 'HNZ KETCHUP PLASTIC', sizeValue: 14, uom: 'OZ' })
@@ -29,7 +44,7 @@ describe('guessDims', () => {
   })
   it('keeps extreme sizes within limits', () => {
     const g = guessDims({ text: 'HNZ VOL PAK TOMATO KETCHUP', sizeValue: 3, uom: 'GL' })
-    expect(g.w).toBeLessThanOrEqual(2.75 * 2.5 + 0.125) // cap, then quarter-inch rounding
+    expect(g.w).toBeLessThanOrEqual(4.14 * 2.5 + 0.125) // cap, then quarter-inch rounding
   })
 })
 
@@ -69,5 +84,16 @@ describe('helpers', () => {
   it('checks pouch and can before jar words', () => {
     expect(packageTypeFor('MT OLIVE KOSHR DIL CHIP POUCH').id).toBe('pouch')
     expect(packageTypeFor('FDC GREEN BEANS CUT CAN').id).toBe('can')
+  })
+})
+
+describe('guesses from the store category and AFI sizes', () => {
+  it('uses the category when the name says nothing about the package', () => {
+    expect(guessDims({ text: 'FDC GREEN BEANS WHOLE', scope: 'VEGETABLES CANNED', size: '14.5 OZ' }).type).toBe('can')
+    expect(guessDims({ text: 'FDC CORN FLAKES GIANT', scope: 'BREAKFAST -CEREALS-PASTRY-BARS', size: '24 OZ' }).type).toBe('box')
+  })
+  it('reads a size the AFI sheet cut short ("14.5 O")', () => {
+    const g = guessDims({ text: 'FDC GREEN BEANS WHOLE', scope: 'VEGETABLES CANNED', size: '14.5 O' })
+    expect(g.basis).not.toMatch(/typical/)
   })
 })
