@@ -831,3 +831,65 @@ main { padding: 0 12px calc(100px + env(safe-area-inset-bottom)); }
 .hero-code .hero-barcode { margin-top: 0; }
 .row-art { flex: none; width: 36px; height: 50px; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5)); }
 .d-window[hidden] { display: none; }
+
+/* ---------- store map ---------- */
+.map-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; box-shadow: var(--shadow); overflow-x: auto; }
+.store-map { display: block; width: 100%; min-width: 320px; height: auto; }
+.store-map .map-wall { fill: var(--well); }
+.store-map .map-wall-text { fill: var(--muted); font-family: var(--cond); font-weight: 700; font-size: 11px; letter-spacing: 2px; text-anchor: middle; }
+.store-map .map-wall-text.small { font-size: 9.5px; }
+.store-map .map-aisle { cursor: pointer; outline: none; }
+.store-map .map-run { fill: var(--card-hi); stroke: var(--line-strong); stroke-width: 1; transition: fill 0.2s; }
+.store-map .map-aisle.has .map-run { fill: var(--well); }
+.store-map .map-aisle.sel .map-run, .store-map .map-aisle:focus-visible .map-run { fill: var(--green-soft); stroke: var(--ember); }
+.store-map .map-num { fill: var(--muted); font-family: var(--cond); font-weight: 700; font-size: 12px; text-anchor: middle; }
+.store-map .map-aisle.sel .map-num { fill: var(--ember); }
+.store-map .map-mark.plan { fill: var(--ember); }
+.store-map .map-mark.afi { fill: none; stroke: var(--ember2); stroke-width: 1.4; }
+.store-map .map-mark.here { fill: var(--ember2); animation: map-pulse 1.8s ease-in-out infinite; }
+@keyframes map-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .store-map .map-mark.here { animation: none; } }
+.map-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 8px; }
+.key-dot { display: inline-block; width: 6px; height: 14px; border-radius: 2px; vertical-align: middle; margin-right: -4px; }
+.key-dot.plan { background: var(--ember); }
+.key-dot.afi { border: 1.4px solid var(--ember2); }
+.key-dot.here { background: var(--ember2); }
+.map-pin.plan { color: var(--ember); flex: none; }
+.map-pin.afi { color: var(--ember2); flex: none; }
+.seg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+.map-open, .map-unplaced { display: flex; align-items: center; gap: 12px; padding: 10px 2px; }
+.map-unplaced { border-bottom: 1px solid var(--line); }
+
+/* ---------- Set Check ---------- */
+.ck-top { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.ck-ring { position: relative; width: 64px; height: 64px; flex: none; }
+.ck-ring b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--cond); font-weight: 700; font-size: 15px; }
+.ck-deck { display: grid; place-items: center; padding: 4px 0 10px; }
+.ck-card { position: relative; width: min(100%, 340px); background: var(--card-hi); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 18px 18px 16px; box-shadow: var(--shadow); touch-action: pan-y; user-select: none; transition: transform 0.12s; text-align: center; }
+.ck-art { height: 170px; display: grid; place-items: center; margin-bottom: 10px; border-radius: var(--radius-sm); background: radial-gradient(circle at 50% 70%, color-mix(in srgb, var(--brand, var(--ember)) 22%, transparent), transparent 70%); }
+.ck-art .art, .ck-art img { max-height: 160px; max-width: 70%; height: 160px; object-fit: contain; }
+.ck-name { font-family: var(--cond); font-weight: 700; font-size: 24px; line-height: 1.1; }
+.ck-sub { color: var(--muted); font-size: 13.5px; margin-top: 4px; font-family: var(--mono); }
+.ck-where { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line-strong); text-align: left; }
+.ck-where b { font-family: var(--cond); font-size: 18px; color: var(--ember2); letter-spacing: 0.5px; }
+.ck-where span { color: var(--muted); font-size: 14px; }
+.ck-stamp { position: absolute; top: 16px; padding: 4px 10px; border: 3px solid; border-radius: 8px; font-family: var(--cond); font-weight: 800; font-size: 22px; letter-spacing: 2px; opacity: 0; pointer-events: none; }
+.ck-stamp.ok { left: 16px; color: var(--ok); transform: rotate(-12deg); }
+.ck-stamp.miss { right: 16px; color: var(--danger); transform: rotate(12deg); }
+.ck-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 6px; }
+.ck-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 64px; justify-content: center; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); font-weight: 600; font-size: 15px; }
+.ck-btn.ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.ck-btn.miss { background: var(--danger-soft); border-color: var(--danger-line); color: var(--danger); }
+.ck-btn.wrong { background: var(--caution-soft); border-color: var(--caution); color: var(--caution); }
+.ck-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; }
+.ck-sum { display: grid; justify-items: center; gap: 14px; margin: 6px 0 10px; }
+.ck-big { position: relative; width: 150px; height: 150px; }
+.ck-big b { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-family: var(--cond); font-size: 40px; line-height: 1; }
+.ck-big small { display: block; font-size: 13px; font-family: inherit; color: var(--muted); font-weight: 500; margin-top: 4px; }
+.ck-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; text-align: center; }
+.ck-counts b { display: block; font-family: var(--cond); font-size: 30px; }
+.ck-counts span { color: var(--muted); font-size: 13px; }
+.ck-counts .ok { color: var(--ok); } .ck-counts .miss { color: var(--danger); } .ck-counts .wrong { color: var(--caution); }
+.ck-badge { flex: none; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.ck-badge.miss { background: var(--danger-soft); color: var(--danger); }
+.ck-badge.wrong { background: var(--caution-soft); color: var(--caution); }

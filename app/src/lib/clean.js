@@ -1,6 +1,8 @@
 // Files coming in (catalog.json, backups) are trimmed to the fields the app knows.
 // Anything else, such as a cost or price column added by hand, is dropped and never stored or copied into backups.
 
+import { cleanSpot } from './storemap.js'
+
 const pick = (obj, keys) => {
   const out = {}
   for (const k of keys) if (obj?.[k] !== undefined) out[k] = obj[k]
@@ -11,7 +13,7 @@ const pick = (obj, keys) => {
 const CATALOG_ITEM = ['upc', 'description', 'pack', 'size', 'sizeValue', 'uom', 'sizeNote', 'classCode', 'subclassCode',
   'source', 'specialOrder', 'display', 'aisle']
 const RESET_ITEM = ['location', 'upc', 'description', 'casePack', 'size', 'facings', 'capacity', 'status', 'matchNote', 'high']
-const RESET = ['id', 'name', 'date', 'source', 'widthFt', 'heightFt', 'doors', 'fixture', 'source2026']
+const RESET = ['id', 'name', 'date', 'source', 'widthFt', 'heightFt', 'doors', 'fixture', 'source2026', 'aisle', 'side', 'pos']
 
 /** The store-data file with only known fields; AFI resets with no shelves are left out. */
 /** A table of code -> name, plain text only (anything nested, such as a price, is dropped). */
@@ -96,6 +98,8 @@ export function cleanPlan(p) {
   return {
     ...pick(p, PLAN),
     name: String(p.name ?? '').trim() || 'Plan',
+    ...(cleanSpot(p.spot) ? { spot: cleanSpot(p.spot) } : p.spot === 'off' ? { spot: 'off' } : {}),
+    ...(typeof p.fromReset === 'string' && p.fromReset ? { fromReset: p.fromReset.slice(0, 80) } : {}),
     shelves: (p.shelves || []).filter((s) => s && typeof s === 'object').map((s) => ({
       ...pick(s, SHELF),
       widthIn: inches(s.widthIn, SHELF_DEFAULT.widthIn),

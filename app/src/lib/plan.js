@@ -3,6 +3,7 @@
 // Every change makes a new plan object, so undo is just "go back to the previous plan".
 
 import { niceName } from './text.js'
+import { cleanSpot } from './storemap.js'
 
 export const SHELF_DEFAULTS = { widthIn: 48, depthIn: 24, clearanceIn: 12 }
 export const TRAY = 'tray'
@@ -33,6 +34,9 @@ const itemFrom = (i) => ({
 export function planFromAfi(reset) {
   const widthFt = Number(reset.widthFt) > 0 ? Number(reset.widthFt) : 4 // a set with no width is treated as 4 ft
   const p = newPlan({ name: `${niceName(reset.name)} (AFI ${reset.date})`, shelves: 0 })
+  if (reset.id) p.fromReset = String(reset.id)
+  const spot = cleanSpot(reset)
+  if (spot) p.spot = spot // where AFI's set stands in the store, for the store map
   p.shelves = [...(reset.shelves || [])]
     .sort((a, b) => a.shelf - b.shelf)
     .map((s) => newShelf({ widthIn: widthFt * 12, items: (s.items || []).map(itemFrom), afiDepthIn: s.depthIn, ...(s.clearanceIn ? { clearanceIn: s.clearanceIn } : {}) }))
@@ -83,6 +87,7 @@ export function duplicatePlan(plan, name) {
   copy.name = name || `${plan.name} (copy)`
   copy.createdAt = t
   copy.updatedAt = t
+  delete copy.spot // a copy is usually a proposal: only the original stands on the store map
   for (const s of copy.shelves) {
     s.id = newId('s')
     for (const i of s.items) i.uid = newId(i.kind === 'gap' ? 'g' : 'i') // its own products: never shared with the original
@@ -230,6 +235,10 @@ export function applyPlanAction(plan, a) {
     }
     case 'rename':
       return { ...plan, name: a.name }
+    case 'spot': { // where the plan stands in the store (store map); null takes it off the map
+      const spot = cleanSpot(a.spot)
+      return { ...plan, spot: spot || 'off' } // 'off': taken off on purpose, so it is not put back at its AFI set's spot
+    }
     case 'describe': { // a name for a product that is not in the store files
       const description = String(a.description ?? '').trim().slice(0, 60)
       const f = description ? findItem(plan, a.uid) : null

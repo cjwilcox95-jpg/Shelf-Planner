@@ -12,6 +12,8 @@ import {
   planFromAfi, planFromOldShelf, plansFromAfi, positions, shelfLabel, uniqueUids,
 } from './lib/plan.js'
 import { makeProducts } from './lib/products.js'
+import { cleanCheck } from './lib/setcheck.js'
+import { spotLabel } from './lib/storemap.js'
 import { askToKeepData, load, loadPhotoIndex, loadPhotos, loadPrefix, remove, removePhoto, save, savePhotos } from './lib/storage.js'
 import { cleanPhotos, OWN_PHOTO, processPhoto, toBackupPhoto } from './lib/photos.js'
 import { importPhotos, moveOldPhotos } from './lib/photoStore.js'
@@ -19,6 +21,8 @@ import { thumbs as thumbCache, useThumbs } from './lib/usePhotos.js'
 import { cleanSizes, mergeSizes } from './lib/sizes.js'
 import { GuessTableSheet, SizeSheet } from './components/SizeTools.jsx'
 import { PrintSheet } from './components/PrintSheet.jsx'
+import { StoreMapSheet } from './components/StoreMapSheet.jsx'
+import { SetCheckSheet } from './components/SetCheckSheet.jsx'
 import { ToolsSheet } from './components/ToolsSheet.jsx'
 import { CompareSheet } from './components/CompareSheet.jsx'
 import { CHANGE_COLUMNS, changeRows, comparePlans } from './lib/compare.js'
@@ -86,6 +90,7 @@ export default function App() {
   const [guessEdits, setGuessEdits] = useState({}) // package type -> edited typical size
   const [boxWidth, setBoxWidth] = useState(360)
   const [compareId, setCompareId] = useState(null) // the plan the open plan is compared with
+  const [checks, setChecks] = useState({}) // plan id -> the last Set Check { at, results }
   const [movement, setMovement] = useState(null) // units sold by UPC (no money), from a sales file
   const [pendingCsv, setPendingCsv] = useState(null) // a CSV waiting for its number of days
   const [deliveryDays, setDeliveryDays] = useState(7)
@@ -166,6 +171,8 @@ export default function App() {
         const savedSizes = await loadPrefix('size:').catch(() => ({}))
         setSizes(Object.fromEntries(Object.entries(savedSizes).map(([k, v]) => [k.slice(5), v])))
         setGuessEdits(cleanGuessEdits(await load('guessEdits').catch(() => null)))
+        const savedChecks = (await load('checks').catch(() => null)) || {}
+        setChecks(Object.fromEntries(Object.entries(savedChecks).map(([k, v]) => [k, cleanCheck(v)]).filter(([, v]) => v)))
         const mv = await load('movement').catch(() => null)
         if (mv) setMovement(cleanMovement(mv))
         setDeliveryDays((await load('deliveryDays').catch(() => null)) || 7)
@@ -519,7 +526,24 @@ export default function App() {
     showToast(`Deleted the aisle ${a.name}. Its sections are still under Your plans.`)
   }
 
+  /** Put a plan on the store map (or take it off with null). The open plan goes through undo like any change. */
+  const onSetSpot = (id, spot) => {
+    if (id === plan.id && !plan.sections) dispatch({ type: 'spot', spot })
+    else {
+      const p = plansRef.current[id]
+      if (!p) return
+      const next = applyPlanAction(p, { type: 'spot', spot })
+      commitPlans({ ...plansRef.current, [id]: { ...next, updatedAt: new Date().toISOString() } })
+    }
+    showToast(spot ? `${(id === plan.id ? plan : plansRef.current[id]).name}: ${spotLabel(spot)}` : 'Taken off the store map')
+  }
+  const onSaveCheck = (c) => {
+    const next = { ...checks, [plan.id]: c }
+    setChecks(next)
+    save('checks', next).catch(() => setSaveError(true))
+  }
   const onOpenPlan = (id) => {
+    if (id === plan.id) { setSheet(null); return }
     openPlan(plansRef.current[id])
     setSheet(null)
     showToast(`Opened ${plansRef.current[id].name}`)
@@ -931,6 +955,15 @@ export default function App() {
           shelfWidthIn={sel.where !== TRAY ? plan.shelves.find((s) => s.id === sel.where).widthIn : activeShelf.widthIn}
           onSave={(rec) => onSaveSize(sel.item.upc, rec)}
           onClose={() => setSheet(null)} />
+      )}
+      {sheet === 'map' && (
+        <StoreMapSheet plans={allPlans()} plan={plan} resets={catalog.resets || []}
+          onOpenPlan={onOpenPlan} onNewAfi={(r) => { if (r) { onNewAfi(r); setSheet(null) } }}
+          onSetSpot={onSetSpot} onClose={() => setSheet(null)} />
+      )}
+      {sheet === 'check' && (
+        <SetCheckSheet plan={plan} products={products} thumbs={thumbs} last={checks[plan.id] || null}
+          onSave={onSaveCheck} onShow={(uid) => { focusItem(uid); setSheet(null) }} onClose={() => setSheet(null)} />
       )}
       {sheet === 'tools' && (
         <ToolsSheet onPick={setSheet} inAisle={!!plan.sections} onClose={() => setSheet(null)}
